@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bot Settings</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
+:root {
+  --bg: #080808;
+  --s1: #111;
+  --s2: #161616;
+  --s3: #1e1e1e;
+  --b1: #222;
+  --b2: #2e2e2e;
+  --or: #f5620a;
+  --or2: #ff8040;
+  --or3: rgba(245,98,10,0.15);
+  --or4: rgba(245,98,10,0.08);
+  --or5: rgba(245,98,10,0.04);
+  --glow: rgba(245,98,10,0.3);
+  --txt: #f2ede8;
+  --t2: #aaa;
+  --t3: #666;
+  --ok: #34d399;
+  --ok2: rgba(52,211,153,0.12);
+  --ok3: rgba(52,211,153,0.25);
+  --er: #f87171;
+  --er2: rgba(248,113,113,0.1);
+  --er3: rgba(248,113,113,0.25);
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Cabinet Grotesk', sans-serif;
+  --r: 2px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+
+/* CURSOR — comet, all drawn on canvas */
+
+
+
+/* CANVAS BG */
+#canvas{position:fixed;inset:0;z-index:0;opacity:.6;}
+
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);min-height:100vh;overflow-x:hidden;}
+
+/* GRAIN */
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.025;
+background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");}
+
+/* AUTH SCREEN */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;position:relative;z-index:2;}
+
+.auth-box{
+  width:100%;max-width:400px;position:relative;
+  animation:fadeUp .6s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+
+.glass{
+  background:linear-gradient(135deg,rgba(255,255,255,.04) 0%,rgba(255,255,255,.01) 100%);
+  backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.07);
+  box-shadow:0 0 0 1px rgba(0,0,0,.4),0 40px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+.auth-inner{padding:48px 40px;}
+
+/* auth badge removed */
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+
+.auth-title{font-size:32px;font-weight:900;letter-spacing:-1px;line-height:1;margin-bottom:6px;
+  background:linear-gradient(135deg,var(--txt) 0%,rgba(242,237,232,.6) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:fadeUp .6s .15s cubic-bezier(.16,1,.3,1) both;
+}
+.auth-sub{font-size:13px;color:var(--t3);margin-bottom:36px;
+  animation:fadeUp .6s .2s cubic-bezier(.16,1,.3,1) both;
+}
+
+.field{margin-bottom:16px;animation:fadeUp .6s calc(.25s + var(--i,0)*.06s) cubic-bezier(.16,1,.3,1) both;}
+.field:nth-child(1){--i:0;}.field:nth-child(2){--i:1;}.field:nth-child(3){--i:2;}
+
+label{display:block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);margin-bottom:8px;}
+.lhint{text-transform:none;letter-spacing:0;font-weight:400;color:var(--t3);margin-left:4px;}
+
+.input-wrap{position:relative;}
+input,textarea,select{
+  width:100%;background:rgba(255,255,255,.03);border:1px solid var(--b2);color:var(--txt);
+  font-family:var(--sans);font-size:14px;padding:12px 16px;outline:none;
+  transition:all .2s;-webkit-appearance:none;border-radius:var(--r);
+}
+input:focus,textarea:focus,select:focus{
+  border-color:var(--or);background:rgba(245,98,10,.04);
+  box-shadow:0 0 0 3px var(--or4),0 0 20px var(--or5);
+}
+textarea{resize:vertical;min-height:220px;font-family:var(--mono);font-size:12px;line-height:1.9;}
+input::placeholder,textarea::placeholder{color:var(--t3);}
+select option{background:var(--s2);}
+
+.btn-primary{
+  width:100%;background:var(--or);color:#fff;font-family:var(--sans);font-size:14px;font-weight:800;
+  padding:14px 24px;border:none;outline:none;
+  position:relative;overflow:hidden;letter-spacing:.02em;border-radius:var(--r);
+  transition:transform .15s,box-shadow .15s;
+  animation:fadeUp .6s .38s cubic-bezier(.16,1,.3,1) both;
+}
+.btn-primary::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.15) 0%,transparent 60%);
+}
+.btn-primary::after{
+  content:'';position:absolute;top:50%;left:50%;width:0;height:0;
+  background:rgba(255,255,255,.2);border-radius:50%;transform:translate(-50%,-50%);
+  transition:width .4s,height .4s,opacity .4s;opacity:0;
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 30px var(--glow),0 0 60px rgba(245,98,10,.15);}
+.btn-primary:active::after{width:300px;height:300px;opacity:0;}
+.btn-primary:disabled{background:#2a2a2a;color:var(--t3);transform:none;box-shadow:none;}
+
+.btn-ghost{
+  background:none;border:1px solid var(--b2);color:var(--t2);font-family:var(--sans);
+  font-size:12px;font-weight:600;padding:8px 16px;outline:none;
+  transition:all .15s;border-radius:var(--r);
+}
+.btn-ghost:hover{border-color:var(--or);color:var(--or);background:var(--or4);}
+
+.btn-danger{
+  background:none;border:1px solid var(--er3);color:var(--er);font-family:var(--sans);
+  font-size:12px;font-weight:600;padding:8px 16px;outline:none;
+  transition:all .15s;border-radius:var(--r);
+}
+.btn-danger:hover{background:var(--er2);}
+
+.btn-sm{padding:7px 14px;font-size:12px;}
+
+.status{display:none;padding:10px 14px;font-size:12px;border:1px solid;margin-bottom:14px;border-radius:var(--r);}
+.status.show{display:flex;align-items:center;gap:8px;}
+.status.ok{background:var(--ok2);border-color:var(--ok3);color:var(--ok);}
+.status.err{background:var(--er2);border-color:var(--er3);color:var(--er);}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.15);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* PAGE */
+.page-wrap{max-width:700px;margin:0 auto;padding:40px 20px 80px;position:relative;z-index:2;}
+
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:40px;padding-bottom:24px;
+  border-bottom:1px solid rgba(255,255,255,.05);
+  animation:fadeUp .5s cubic-bezier(.16,1,.3,1) both;
+}
+.tb-brand{display:flex;align-items:center;gap:14px;}
+.tb-icon{
+  width:40px;height:40px;background:var(--or);display:flex;align-items:center;justify-content:center;
+  font-size:20px;border-radius:var(--r);position:relative;overflow:hidden;
+  box-shadow:0 0 20px var(--glow);
+}
+.tb-icon::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.2),transparent);}
+.tb-title{font-size:18px;font-weight:900;letter-spacing:-.5px;}
+.tb-sub{font-size:11px;color:var(--t3);margin-top:1px;}
+.logout-btn{
+  background:none;border:1px solid transparent;font-size:12px;color:var(--t3);
+  font-family:var(--sans);padding:6px 12px;transition:all .15s;border-radius:var(--r);
+}
+.logout-btn:hover{color:var(--er);border-color:var(--er3);background:var(--er2);}
+
+/* SECTIONS */
+.sec{
+  background:linear-gradient(135deg,rgba(255,255,255,.03),rgba(255,255,255,.01));
+  border:1px solid rgba(255,255,255,.06);margin-bottom:10px;border-radius:var(--r);
+  overflow:hidden;
+  animation:fadeUp .5s cubic-bezier(.16,1,.3,1) both;
+  animation-delay:var(--d,0s);
+}
+.sec:nth-child(1){--d:.05s;}.sec:nth-child(2){--d:.1s;}.sec:nth-child(3){--d:.15s;}.sec:nth-child(4){--d:.2s;}
+.sec-head{
+  padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.04);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.sec-title{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);}
+.sec-body{padding:20px;}
+
+/* SERVICES */
+.svc-hdr{display:grid;grid-template-columns:1fr 140px 38px;gap:8px;margin-bottom:8px;}
+.svc-hdr span{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;}
+.svc-row{display:grid;grid-template-columns:1fr 140px 38px;gap:8px;margin-bottom:8px;align-items:center;
+  animation:fadeUp .3s cubic-bezier(.16,1,.3,1) both;}
+.pw{position:relative;}.pw input{padding-right:28px;}
+.psuf{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--t3);pointer-events:none;font-family:var(--mono);}
+.btn-rm{
+  background:none;border:1px solid var(--b2);color:var(--t3);width:38px;height:38px;
+  font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .15s;border-radius:var(--r);
+}
+.btn-rm:hover{border-color:var(--er3);color:var(--er);background:var(--er2);}
+.btn-add{
+  background:none;border:1px dashed var(--b2);color:var(--t3);font-size:12px;font-weight:700;
+  padding:10px 14px;width:100%;text-align:left;margin-top:4px;
+  font-family:var(--sans);transition:all .15s;border-radius:var(--r);letter-spacing:.02em;
+}
+.btn-add:hover{border-color:var(--or);color:var(--or);background:var(--or5);}
+
+/* TAGS */
+.vtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.vtag{
+  background:rgba(255,255,255,.04);border:1px solid var(--b2);
+  font-family:var(--mono);font-size:11px;padding:3px 9px;
+  color:var(--or2);transition:all .15s;border-radius:var(--r);
+}
+.vtag:hover{background:var(--or3);border-color:var(--or);transform:translateY(-1px);}
+
+/* CHAR COUNT */
+.char-count{font-size:10px;color:var(--t3);font-family:var(--mono);text-align:right;margin-top:5px;}
+
+/* HINT */
+.hint{
+  font-size:12px;color:var(--t2);line-height:1.7;padding:12px 16px;
+  border-left:2px solid var(--or);margin-top:14px;background:var(--or4);border-radius:0 var(--r) var(--r) 0;
+}
+.hint b{color:var(--or2);}
+
+/* SAVE ROW */
+.save-row{display:flex;justify-content:flex-end;margin-bottom:32px;animation:fadeUp .5s .25s cubic-bezier(.16,1,.3,1) both;}
+.save-row .btn-primary{width:auto;padding:12px 28px;}
+
+/* HISTORY */
+.hist-toggle{font-size:12px;color:var(--t3);background:none;border:none;font-family:var(--sans);font-weight:600;transition:color .15s;}
+.hist-toggle:hover{color:var(--or);}
+.hist-body{display:none;margin-top:16px;border-top:1px solid rgba(255,255,255,.04);padding-top:16px;}
+.hist-body.open{display:block;}
+.h-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);gap:12px;}
+.h-item:last-child{border-bottom:none;}
+.h-time{font-size:10px;color:var(--t3);white-space:nowrap;flex-shrink:0;font-family:var(--mono);}
+.h-prev{font-size:11px;font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;color:var(--t2);}
+.h-restore{font-size:11px;color:var(--or);background:none;border:none;white-space:nowrap;flex-shrink:0;font-family:var(--sans);font-weight:700;transition:color .15s;}
+.h-restore:hover{color:var(--or2);}
+
+/* SUBSCRIPTION BADGE */
+.sub-badge{
+  display:inline-flex;align-items:center;gap:8px;padding:8px 14px;
+  border-radius:var(--r);font-size:12px;font-weight:700;margin-bottom:20px;
+  animation:fadeUp .5s .05s cubic-bezier(.16,1,.3,1) both;
+}
+.sub-badge.ok{background:var(--ok2);border:1px solid var(--ok3);color:var(--ok);}
+.sub-badge.warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#fbbf24;}
+.sub-badge.err{background:var(--er2);border:1px solid var(--er3);color:var(--er);}
+.sub-badge.none{background:rgba(255,255,255,.03);border:1px solid var(--b2);color:var(--t3);}
+.sub-dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 2s infinite;}
+
+/* PROGRESS BAR */
+.sub-progress{margin-bottom:24px;animation:fadeUp .5s .1s cubic-bezier(.16,1,.3,1) both;}
+.sub-progress-label{display:flex;justify-content:space-between;font-size:11px;color:var(--t3);margin-bottom:6px;}
+.sub-progress-bar{height:3px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;}
+.sub-progress-fill{height:100%;background:linear-gradient(90deg,var(--or),var(--or2));border-radius:2px;transition:width 1s cubic-bezier(.16,1,.3,1);}
+
+@media(max-width:480px){
+  .auth-inner{padding:28px 20px;}
+  .sec-body{padding:16px;}
+  .svc-row{grid-template-columns:1fr 100px 38px;}
+  .topbar{flex-direction:column;align-items:flex-start;gap:12px;}
+}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+
+<!-- AUTH -->
+<div id="auth-screen" class="auth-wrap">
+  <div class="auth-box">
+    <div class="glass auth-inner">
+      <div class="auth-title">Bot Settings</div>
+      <div class="auth-sub">Управление ботом и настройками</div>
+      <div class="field"><label>Group ID</label><input type="text" id="a-groupId" placeholder="123456789" autocomplete="off"></div>
+      <div class="field"><label>Пароль</label><input type="password" id="a-pwd" placeholder="••••••••"></div>
+      <div id="auth-err" class="status err" style="margin-top:12px"></div>
+      <div class="field" style="margin-top:20px"><button class="btn-primary" onclick="doLogin()">Войти →</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- EDITOR -->
+<div id="editor-screen" style="display:none">
+<div class="page-wrap">
+  <div class="topbar">
+    <div class="tb-brand">
+      <div class="tb-icon">⚡</div>
+      <div>
+        <div class="tb-title">Bot Settings</div>
+        <div class="tb-sub" id="plan-label">Изменения применяются мгновенно</div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">Выйти</button>
+  </div>
+
+  <div id="sub-badge-wrap"></div>
+  <div id="sub-progress-wrap"></div>
+
+  <div id="save-status" class="status"></div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="sec-title">Промпт бота</span></div>
+    <div class="sec-body">
+      <div class="field">
+        <label>Инструкции <span class="lhint">— стиль и поведение</span></label>
+        <textarea id="f-prompt" oninput="updateCharCount()" placeholder="Ты — вежливый консультант..."></textarea>
+        <div class="char-count" id="char-count">0 символов</div>
+        <div style="font-size:11px;color:var(--t3);margin-top:10px;">Нажми чтобы вставить переменную:</div>
+        <div class="vtags">
+          <span class="vtag" onclick="insertVar('{{services}}')">{{services}}</span>
+          <span class="vtag" onclick="insertVar('{{date}}')">{{date}}</span>
+          <span class="vtag" onclick="insertVar('{{time}}')">{{time}}</span>
+        </div>
+      </div>
+      <div class="hint">Используй <b>{{services}}</b> в тексте — бот подставит актуальный прайс автоматически.</div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="sec-title">Услуги и цены</span></div>
+    <div class="sec-body">
+      <div class="svc-hdr"><span>Позиция</span><span>Цена</span><span></span></div>
+      <div id="services-list"></div>
+      <button class="btn-add" onclick="addSvc()">+ Добавить позицию</button>
+    </div>
+  </div>
+
+  <div id="sec-notifications" style="display:none">
+  <div class="sec">
+    <div class="sec-head"><span class="sec-title">Уведомления</span></div>
+    <div class="sec-body">
+      <div class="field">
+        <label>Email для уведомлений <span class="lhint">— сюда придут данные горячих клиентов</span></label>
+        <input type="email" id="f-adminEmail" placeholder="admin@yandex.ru">
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div id="sec-sheet" style="display:none">
+  <div class="sec">
+    <div class="sec-head"><span class="sec-title">Таблица лидов</span></div>
+    <div class="sec-body">
+      <div class="field">
+        <label>Google Sheet ID <span class="lhint">— из URL таблицы между /d/ и /edit</span></label>
+        <input type="text" id="f-sheetId" placeholder="1BxiMVs0XRA5eUBFAos8SKnH...">
+        <div class="hint" style="margin-top:10px">Создай таблицу в Google Sheets, скопируй ID из адресной строки и дай доступ <b>редактора</b> сервисному аккаунту бота.</div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div class="save-row">
+    <button class="btn-primary" id="save-btn" onclick="doSave()">Сохранить изменения</button>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head">
+      <span class="sec-title">История изменений</span>
+      <button class="hist-toggle" onclick="toggleHistory(this)">Показать</button>
+    </div>
+    <div class="sec-body">
+      <div class="hist-body" id="history-body">
+        <div id="history-list" style="font-size:12px;color:var(--t3)">История пуста</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+
+
+// ── PARTICLES ─────────────────────────────────────────────────────────
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+let W,H,particles=[];
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+resize();window.addEventListener('resize',resize);
+class P{
+  constructor(){this.reset();}
+  reset(){this.x=Math.random()*W;this.y=Math.random()*H;this.r=Math.random()*.8+.2;this.vx=(Math.random()-.5)*.15;this.vy=(Math.random()-.5)*.15;this.a=Math.random()*.4+.1;this.orange=Math.random()>.85;}
+  draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=this.orange?`rgba(245,98,10,${this.a})`:`rgba(255,255,255,${this.a*.4})`;ctx.fill();}
+  update(){this.x+=this.vx;this.y+=this.vy;if(this.x<0||this.x>W||this.y<0||this.y>H)this.reset();}
+}
+for(let i=0;i<150;i++)particles.push(new P());
+function animP(){ctx.clearRect(0,0,W,H);particles.forEach(p=>{p.update();p.draw();});requestAnimationFrame(animP);}
+animP();
+
+// ── APP ───────────────────────────────────────────────────────────────
+const CFG={N8N_BASE:'https://sport-analytics-vladislav71.amvera.io'};
+const URL_LOAD=()=>CFG.N8N_BASE+'/webhook/client-settings-load';
+const URL_SAVE_=()=>CFG.N8N_BASE+'/webhook/client-settings-save';
+let groupId='',password='',svcId=0,history=[];
+
+function doLogin(){
+  groupId=document.getElementById('a-groupId').value.trim();
+  password=document.getElementById('a-pwd').value.trim();
+  if(!groupId||!password){showStatus('auth-err','err','Заполни оба поля');return;}
+  const btn=document.querySelector('#auth-screen .btn-primary');
+  btn.innerHTML='<span class="spinner"></span>Входим...';btn.disabled=true;
+  loadSettings().finally(()=>{btn.innerHTML='Войти →';btn.disabled=false;});
+}
+['a-groupId','a-pwd'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>e.key==='Enter'&&doLogin()));
+
+async function loadSettings(){
+  try{
+    const res=await post(URL_LOAD(),{groupId,password});
+    if(!res.ok){showStatus('auth-err','err',res.error||'Неверные данные');return;}
+    document.getElementById('auth-screen').style.display='none';
+    document.getElementById('editor-screen').style.display='block';
+    document.getElementById('f-prompt').value=res.prompt||'';
+    updateCharCount();
+    document.getElementById('f-adminEmail').value=res.adminEmail||'';
+    document.getElementById('f-sheetId').value=res.sheetId||'';
+    document.getElementById('services-list').innerHTML='';svcId=0;
+    (res.services||[]).forEach(s=>addSvc(s.name,s.price));
+    history=JSON.parse(localStorage.getItem('hist_'+groupId)||'[]');
+    renderHistory();
+    renderSubBadge(res.subscriptionEnd,res.subPrice);
+    applyPlan(res.plan||'basic');
+  }catch(e){showStatus('auth-err','err','Ошибка подключения');}
+}
+
+function renderSubBadge(subEnd,subPrice){
+  const bw=document.getElementById('sub-badge-wrap');
+  const pw=document.getElementById('sub-progress-wrap');
+  if(!subEnd){bw.innerHTML='';pw.innerHTML='';return;}
+  const now=new Date(),end=new Date(subEnd);
+  const diff=Math.ceil((end-now)/864e5);
+  let cls='ok',lbl='';
+  if(diff<=0){cls='err';lbl='Подписка истекла';}
+  else if(diff<=5){cls='warn';lbl=`Осталось ${diff} дн. — скоро истекает`;}
+  else{cls='ok';lbl=`Активна · осталось ${diff} дн.`;}
+  bw.innerHTML=`<div class="sub-badge ${cls}"><span class="sub-dot"></span>${lbl}${subPrice?` · ${Number(subPrice).toLocaleString('ru')} ₽/мес`:''}</div>`;
+  // progress bar (считаем от 30 дней)
+  const total=30,pct=Math.max(0,Math.min(100,diff/total*100));
+  const barColor=diff<=0?'var(--er)':diff<=5?'#fbbf24':'';
+  pw.innerHTML=`<div class="sub-progress"><div class="sub-progress-label"><span>Подписка</span><span>${end.toLocaleDateString('ru-RU')}</span></div><div class="sub-progress-bar"><div class="sub-progress-fill" id="prog-fill" style="width:0%;${barColor?'background:'+barColor:''}"></div></div></div>`;
+  setTimeout(()=>{const f=document.getElementById('prog-fill');if(f)f.style.width=pct+'%';},100);
+}
+
+function doLogout(){
+  document.getElementById('editor-screen').style.display='none';
+  document.getElementById('auth-screen').style.display='flex';
+  groupId='';password='';document.getElementById('a-pwd').value='';hideStatus('auth-err');
+}
+
+function applyPlan(plan){
+  const secNotif=document.getElementById('sec-notifications');
+  const secSheet=document.getElementById('sec-sheet');
+  const lbl=document.getElementById('plan-label');
+  const plans={
+    basic:    {label:'Тариф Basic · автоответы',                    email:false, sheet:false},
+    pro:      {label:'Тариф Pro · автоответы + уведомления',         email:true,  sheet:false},
+    business: {label:'Тариф Business · автоответы + уведомления + таблица', email:true, sheet:true},
+  };
+  const p=plans[plan]||plans.basic;
+  if(lbl) lbl.textContent=p.label;
+  if(secNotif) secNotif.style.display=p.email?'block':'none';
+  if(secSheet) secSheet.style.display=p.sheet?'block':'none';
+}
+
+async function doSave(){
+  const prompt=document.getElementById('f-prompt').value.trim();
+  const services=getSvcs();
+  if(!prompt){showStatus('save-status','err','Промпт не может быть пустым');return;}
+  const btn=document.getElementById('save-btn');
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Сохранение...';
+  hideStatus('save-status');
+  try{
+    const adminEmail=document.getElementById('f-adminEmail').value.trim();
+    const sheetId=document.getElementById('f-sheetId').value.trim();
+    const res=await post(URL_SAVE_(),{groupId,password,prompt,services,adminEmail,sheetId});
+    if(res.ok){showStatus('save-status','ok','✓ Сохранено — бот применил новые настройки');addHistory(prompt,services);}
+    else showStatus('save-status','err',res.error||'Ошибка');
+  }catch(e){showStatus('save-status','err','Ошибка подключения');}
+  finally{btn.disabled=false;btn.textContent='Сохранить изменения';}
+}
+
+function addSvc(name='',price=''){
+  const id=++svcId;const row=document.createElement('div');row.className='svc-row';row.id='sv'+id;
+  row.innerHTML=`<input type="text" placeholder="Название" value="${esc(name)}" class="svc-name"><div class="pw"><input type="number" placeholder="0" value="${esc(price)}" class="svc-price" min="0"><span class="psuf">₽</span></div><button class="btn-rm" onclick="document.getElementById('sv${id}').remove()">×</button>`;
+  document.getElementById('services-list').appendChild(row);
+}
+function getSvcs(){return[...document.querySelectorAll('.svc-row')].map(r=>({name:r.querySelector('.svc-name').value.trim(),price:r.querySelector('.svc-price').value.trim()})).filter(s=>s.name);}
+function addHistory(prompt,services){history.unshift({prompt,services,time:new Date().toISOString()});history=history.slice(0,15);localStorage.setItem('hist_'+groupId,JSON.stringify(history));renderHistory();}
+function renderHistory(){
+  const el=document.getElementById('history-list');
+  if(!history.length){el.textContent='История пуста';return;}
+  el.innerHTML=history.map((item,i)=>`<div class="h-item"><span class="h-time">${fmtTime(item.time)}</span><span class="h-prev">${esc(item.prompt.slice(0,90))}${item.prompt.length>90?'…':''}</span><button class="h-restore" onclick="restoreHistory(${i})">↩ Восстановить</button></div>`).join('');
+}
+function restoreHistory(i){const item=history[i];document.getElementById('f-prompt').value=item.prompt;updateCharCount();document.getElementById('services-list').innerHTML='';svcId=0;(item.services||[]).forEach(s=>addSvc(s.name,s.price));window.scrollTo({top:0,behavior:'smooth'});}
+function toggleHistory(btn){const body=document.getElementById('history-body');body.classList.toggle('open');btn.textContent=body.classList.contains('open')?'Скрыть':'Показать';}
+function insertVar(val){const ta=document.getElementById('f-prompt');const s=ta.selectionStart,e=ta.selectionEnd;ta.value=ta.value.slice(0,s)+val+ta.value.slice(e);ta.selectionStart=ta.selectionEnd=s+val.length;ta.focus();updateCharCount();}
+function updateCharCount(){const n=document.getElementById('f-prompt').value.length;document.getElementById('char-count').textContent=n.toLocaleString('ru')+' символов';}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmtTime(iso){const d=new Date(iso);return d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});}
+async function post(url,data){const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});return res.json();}
+function showStatus(id,type,msg){const el=document.getElementById(id);el.className='status '+type+' show';el.textContent=msg;if(type==='ok')setTimeout(()=>hideStatus(id),6000);}
+function hideStatus(id){document.getElementById(id).className='status';}
+</script>
+</body>
+</html>

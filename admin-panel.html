@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — VK Bot</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{
+  --bg:#080808;--s1:#111;--s2:#161616;--s3:#1e1e1e;--b1:#222;--b2:#2e2e2e;
+  --or:#f5620a;--or2:#ff8040;--or3:rgba(245,98,10,.15);--or4:rgba(245,98,10,.08);--or5:rgba(245,98,10,.04);
+  --glow:rgba(245,98,10,.3);--txt:#f2ede8;--t2:#aaa;--t3:#666;
+  --ok:#34d399;--ok2:rgba(52,211,153,.1);--ok3:rgba(52,211,153,.25);
+  --er:#f87171;--er2:rgba(248,113,113,.1);--er3:rgba(248,113,113,.25);
+  --wa:#fbbf24;--wa2:rgba(251,191,36,.1);--wa3:rgba(251,191,36,.25);
+  --mono:'JetBrains Mono',monospace;--sans:'Cabinet Grotesk',sans-serif;--r:2px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+
+
+#canvas{position:fixed;inset:0;z-index:0;opacity:.5;}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);min-height:100vh;overflow-x:hidden;}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.025;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shimmer{0%{background-position:-200% 0;}100%{background-position:200% 0;}}
+
+/* AUTH */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;position:relative;z-index:2;}
+.auth-box{width:100%;max-width:380px;animation:fadeUp .6s cubic-bezier(.16,1,.3,1) both;}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.04),rgba(255,255,255,.01));backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.07);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 40px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);}
+.auth-inner{padding:44px 36px;}
+.auth-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);padding:4px 12px;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t2);margin-bottom:24px;border-radius:var(--r);animation:fadeUp .5s .1s both;}
+.auth-badge span{width:6px;height:6px;background:var(--er);border-radius:50%;animation:pulse 2s infinite;}
+.auth-title{font-size:28px;font-weight:900;letter-spacing:-.8px;margin-bottom:4px;background:linear-gradient(135deg,var(--txt),rgba(242,237,232,.55));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:fadeUp .5s .15s both;}
+.auth-sub{font-size:13px;color:var(--t3);margin-bottom:32px;animation:fadeUp .5s .2s both;}
+
+/* FORM */
+.field{margin-bottom:14px;}
+label{display:block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);margin-bottom:7px;}
+.lhint{text-transform:none;letter-spacing:0;font-weight:400;}
+input,textarea,select{width:100%;background:rgba(255,255,255,.03);border:1px solid var(--b2);color:var(--txt);font-family:var(--sans);font-size:13px;padding:11px 14px;outline:none;transition:all .2s;-webkit-appearance:none;border-radius:var(--r);}
+input:focus,textarea:focus,select:focus{border-color:var(--or);background:var(--or4);box-shadow:0 0 0 3px var(--or4);}
+textarea{resize:vertical;min-height:110px;font-family:var(--mono);font-size:12px;line-height:1.9;}
+input::placeholder,textarea::placeholder{color:var(--t3);}
+select option{background:var(--s2);}
+
+/* BUTTONS */
+button{font-family:var(--sans);border:none;outline:none;}
+.btn-primary{background:var(--or);color:#fff;font-size:13px;font-weight:800;padding:11px 22px;position:relative;overflow:hidden;letter-spacing:.02em;border-radius:var(--r);transition:transform .15s,box-shadow .15s;}
+.btn-primary::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.15),transparent 60%);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 24px var(--glow);}
+.btn-primary:disabled{background:#222;color:var(--t3);transform:none;box-shadow:none;}
+.btn-ghost{background:none;border:1px solid var(--b2);color:var(--t2);font-size:12px;font-weight:600;padding:8px 14px;transition:all .15s;border-radius:var(--r);}
+.btn-ghost:hover{border-color:var(--or);color:var(--or);background:var(--or4);}
+.btn-danger{background:none;border:1px solid var(--er3);color:var(--er);font-size:12px;font-weight:600;padding:8px 14px;transition:all .15s;border-radius:var(--r);}
+.btn-danger:hover{background:var(--er2);}
+.btn-renew{background:linear-gradient(135deg,rgba(52,211,153,.15),rgba(52,211,153,.05));border:1px solid var(--ok3);color:var(--ok);font-size:11px;font-weight:700;padding:5px 12px;transition:all .15s;border-radius:var(--r);}
+.btn-renew:hover{background:rgba(52,211,153,.2);}
+
+/* STATUS */
+.status{display:none;padding:10px 14px;font-size:12px;border:1px solid;margin-bottom:12px;border-radius:var(--r);}
+.status.show{display:flex;align-items:center;gap:8px;}
+.status.ok{background:var(--ok2);border-color:var(--ok3);color:var(--ok);}
+.status.err{background:var(--er2);border-color:var(--er3);color:var(--er);}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.15);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px;}
+
+/* LAYOUT */
+.wrap{max-width:900px;margin:0 auto;padding:36px 20px 80px;position:relative;z-index:2;}
+
+/* TOPBAR */
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,.05);animation:fadeUp .5s cubic-bezier(.16,1,.3,1) both;}
+.tb-left{display:flex;align-items:center;gap:14px;}
+.tb-icon{width:38px;height:38px;background:var(--or);display:flex;align-items:center;justify-content:center;font-size:18px;border-radius:var(--r);box-shadow:0 0 20px var(--glow);position:relative;overflow:hidden;}
+.tb-icon::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.2),transparent);}
+.tb-name{font-size:18px;font-weight:900;letter-spacing:-.5px;display:flex;align-items:center;gap:8px;}
+.tb-badge{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--t3);font-size:9px;font-weight:700;padding:2px 8px;letter-spacing:.1em;text-transform:uppercase;border-radius:var(--r);}
+.tb-sub{font-size:11px;color:var(--t3);margin-top:1px;}
+.logout-btn{background:none;border:1px solid transparent;font-size:12px;color:var(--t3);font-family:var(--sans);padding:6px 12px;transition:all .15s;border-radius:var(--r);}
+.logout-btn:hover{color:var(--er);border-color:var(--er3);background:var(--er2);}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px;animation:fadeUp .5s .05s cubic-bezier(.16,1,.3,1) both;}
+.stat-card{background:linear-gradient(135deg,rgba(255,255,255,.03),rgba(255,255,255,.01));border:1px solid rgba(255,255,255,.06);padding:16px 20px;border-radius:var(--r);}
+.stat-val{font-size:24px;font-weight:900;letter-spacing:-1px;line-height:1;}
+.stat-val.orange{color:var(--or);}
+.stat-val.ok{color:var(--ok);}
+.stat-val.warn{color:var(--wa);}
+.stat-lbl{font-size:11px;color:var(--t3);margin-top:3px;}
+
+/* TABS */
+.tabs{display:flex;margin-bottom:24px;border-bottom:1px solid rgba(255,255,255,.05);animation:fadeUp .5s .08s cubic-bezier(.16,1,.3,1) both;}
+.tab{padding:10px 20px;font-size:13px;font-weight:800;color:var(--t3);border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;letter-spacing:.01em;}
+.tab.active{color:var(--or);border-bottom-color:var(--or);}
+.tab:hover:not(.active){color:var(--txt);}
+.tab-panel{display:none;}.tab-panel.active{display:block;}
+
+/* SECTION */
+.sec{background:linear-gradient(135deg,rgba(255,255,255,.025),rgba(255,255,255,.01));border:1px solid rgba(255,255,255,.06);margin-bottom:10px;border-radius:var(--r);overflow:hidden;animation:fadeUp .4s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--d,0s);}
+.sec:nth-child(1){--d:.05s}.sec:nth-child(2){--d:.1s}.sec:nth-child(3){--d:.15s}.sec:nth-child(4){--d:.2s}.sec:nth-child(5){--d:.25s}
+.sec-head{padding:13px 18px;border-bottom:1px solid rgba(255,255,255,.04);display:flex;justify-content:space-between;align-items:center;}
+.sec-title{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);}
+.sec-body{padding:18px;}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+
+/* CLIENT CARDS */
+.card{background:linear-gradient(135deg,rgba(255,255,255,.025),rgba(255,255,255,.01));border:1px solid rgba(255,255,255,.06);border-radius:var(--r);margin-bottom:8px;overflow:hidden;transition:border-color .2s,transform .15s;animation:fadeUp .4s cubic-bezier(.16,1,.3,1) both;}
+.card:hover{border-color:rgba(255,255,255,.1);transform:translateY(-1px);}
+.card-main{padding:16px 18px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;}
+.card-info{flex:1;min-width:0;}
+.card-id{font-family:var(--mono);font-size:13px;font-weight:500;margin-bottom:5px;color:var(--txt);}
+.card-badges{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px;}
+.card-prompt{font-size:11px;color:var(--t3);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:480px;}
+.card-actions{display:flex;gap:6px;flex-shrink:0;align-items:flex-start;}
+
+/* SUB BAR */
+.card-sub{padding:10px 18px;border-top:1px solid rgba(255,255,255,.04);display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.sub-info{display:flex;align-items:center;gap:8px;flex:1;}
+.sub-days-label{font-size:12px;font-weight:700;}
+.sub-days-label.ok{color:var(--ok);}
+.sub-days-label.warn{color:var(--wa);}
+.sub-days-label.err{color:var(--er);}
+.sub-until{font-size:11px;color:var(--t3);font-family:var(--mono);}
+.sub-price{font-size:11px;color:var(--t3);font-family:var(--mono);}
+.sub-mini-bar{width:80px;height:2px;background:rgba(255,255,255,.06);border-radius:1px;overflow:hidden;}
+.sub-mini-fill{height:100%;background:linear-gradient(90deg,var(--or),var(--or2));border-radius:1px;transition:width 1s;}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;font-size:10px;padding:2px 7px;border:1px solid;font-family:var(--mono);font-weight:500;border-radius:var(--r);}
+.badge.ok{border-color:var(--ok3);color:var(--ok);background:var(--ok2);}
+.badge.err{border-color:var(--er3);color:var(--er);background:var(--er2);}
+.badge.info{border-color:rgba(255,255,255,.1);color:var(--t2);background:rgba(255,255,255,.03);}
+
+/* SERVICES */
+.svc-hdr{display:grid;grid-template-columns:1fr 130px 38px;gap:8px;margin-bottom:6px;}
+.svc-hdr span{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;}
+.svc-row{display:grid;grid-template-columns:1fr 130px 38px;gap:8px;margin-bottom:8px;align-items:center;animation:fadeUp .3s cubic-bezier(.16,1,.3,1) both;}
+.pw{position:relative;}.pw input{padding-right:26px;}
+.psuf{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--t3);pointer-events:none;font-family:var(--mono);}
+.btn-rm{background:none;border:1px solid var(--b2);color:var(--t3);width:38px;height:38px;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .15s;border-radius:var(--r);}
+.btn-rm:hover{border-color:var(--er3);color:var(--er);background:var(--er2);}
+.btn-add{background:none;border:1px dashed var(--b2);color:var(--t3);font-size:12px;font-weight:700;padding:9px 14px;width:100%;text-align:left;margin-top:4px;font-family:var(--sans);transition:all .15s;border-radius:var(--r);}
+.btn-add:hover{border-color:var(--or);color:var(--or);background:var(--or5);}
+
+/* VTAGS */
+.vtags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.vtag{background:rgba(255,255,255,.04);border:1px solid var(--b2);font-family:var(--mono);font-size:11px;padding:3px 8px;color:var(--or2);transition:all .15s;border-radius:var(--r);}
+.vtag:hover{background:var(--or3);border-color:var(--or);transform:translateY(-1px);}
+
+.empty{text-align:center;padding:48px 20px;color:var(--t3);font-size:13px;}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:100;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px);}
+.overlay.open{display:flex;}
+.modal{background:linear-gradient(135deg,rgba(255,255,255,.04),rgba(255,255,255,.01));border:1px solid rgba(255,255,255,.08);padding:32px;width:100%;max-width:580px;max-height:90vh;overflow-y:auto;position:relative;box-shadow:0 40px 80px rgba(0,0,0,.8);animation:fadeUp .3s cubic-bezier(.16,1,.3,1) both;border-radius:var(--r);}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--or),transparent);}
+.modal-title{font-size:18px;font-weight:900;margin-bottom:3px;letter-spacing:-.3px;}
+.modal-id{font-family:var(--mono);font-size:12px;color:var(--or);margin-bottom:4px;}
+.modal-hint{font-size:11px;color:var(--t3);margin-bottom:20px;}
+.modal-foot{display:flex;justify-content:space-between;align-items:center;margin-top:24px;padding-top:20px;border-top:1px solid rgba(255,255,255,.05);}
+
+/* CONFIRM */
+.conf-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:200;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(12px);}
+.conf-overlay.open{display:flex;}
+.conf-box{background:linear-gradient(135deg,rgba(255,255,255,.04),rgba(255,255,255,.01));border:1px solid var(--er3);padding:36px 32px;width:100%;max-width:360px;text-align:center;border-radius:var(--r);animation:fadeUp .3s cubic-bezier(.16,1,.3,1) both;}
+.conf-icon{font-size:36px;margin-bottom:14px;}
+.conf-title{font-size:16px;font-weight:900;margin-bottom:8px;}
+.conf-text{font-size:13px;color:var(--t2);margin-bottom:24px;line-height:1.6;}
+.conf-actions{display:flex;gap:10px;justify-content:center;}
+
+@media(max-width:520px){.r2,.r3{grid-template-columns:1fr;}.auth-inner{padding:28px 20px;}.sec-body{padding:14px;}.topbar{flex-direction:column;align-items:flex-start;gap:12px;}.stats-row{grid-template-columns:1fr 1fr;}.card-main{flex-direction:column;gap:12px;}.card-actions{width:100%;justify-content:flex-end;}}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+
+<!-- AUTH -->
+<div id="auth-screen" class="auth-wrap">
+  <div class="auth-box">
+    <div class="glass auth-inner">
+      <div class="auth-badge"><span></span>Admin Access</div>
+      <div class="auth-title">VK Bot Admin</div>
+      <div class="auth-sub">Управление клиентами и подписками</div>
+      <div class="field"><label>Мастер-пароль</label><input type="password" id="pwd" placeholder="••••••••"></div>
+      <div id="auth-err" class="status err" style="margin-top:12px"></div>
+      <div style="margin-top:18px"><button class="btn-primary" style="width:100%;font-size:14px;padding:13px" onclick="doLogin()">Войти →</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- EDITOR -->
+<div id="editor-screen" style="display:none">
+<div class="wrap">
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="tb-icon">🛡</div>
+      <div>
+        <div class="tb-name">VK Bot Admin <span class="tb-badge">ADMIN</span></div>
+        <div class="tb-sub">Управление клиентами · подписки · лиды</div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">Выйти</button>
+  </div>
+
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card"><div class="stat-val orange" id="stat-total">—</div><div class="stat-lbl">Всего клиентов</div></div>
+    <div class="stat-card"><div class="stat-val ok" id="stat-active">—</div><div class="stat-lbl">Активных</div></div>
+    <div class="stat-card"><div class="stat-val warn" id="stat-expiring">—</div><div class="stat-lbl">Истекают скоро</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('clients',this)">Клиенты</button>
+    <button class="tab" onclick="switchTab('add',this)">+ Добавить клиента</button>
+  </div>
+
+  <!-- CLIENTS -->
+  <div class="tab-panel active" id="tab-clients">
+    <div id="clients-status" class="status"></div>
+    <div id="clients-list"><div class="empty">⏳ Загрузка...</div></div>
+    <div style="margin-top:14px"><button class="btn-ghost" onclick="loadClients()">↻ Обновить</button></div>
+  </div>
+
+  <!-- ADD -->
+  <div class="tab-panel" id="tab-add">
+    <div id="add-status" class="status"></div>
+    <div class="sec">
+      <div class="sec-head"><span class="sec-title">Основные данные</span></div>
+      <div class="sec-body">
+        <div class="r2">
+          <div class="field"><label>VK Group ID</label><input type="text" id="f-gid" placeholder="123456789" autocomplete="off"></div>
+          <div class="field"><label>Пароль клиента</label><input type="text" id="f-pwd" placeholder="придумай пароль" autocomplete="off"></div>
+        </div>
+        <div class="field"><label>Название организации <span class="lhint">— для удобства в списке</span></label><input type="text" id="f-orgname" placeholder="Например: Отель Лесная поляна" autocomplete="off"></div>
+        <div class="field"><label>VK Access Token</label><input type="text" id="f-vkt" placeholder="vk1.a.xxx..." autocomplete="off"></div>
+        <div class="field"><label>OpenAI API Key</label><input type="text" id="f-oai" placeholder="sk-proj-xxx..." autocomplete="off"></div>
+        <div class="field"><label>Тариф клиента <span class="lhint">— определяет доступные функции в панели</span></label>
+          <select id="f-plan">
+            <option value="basic">Basic — автоответы</option>
+            <option value="pro">Pro — автоответы + уведомление на почту</option>
+            <option value="business">Business — автоответы + уведомление + таблица</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><span class="sec-title">Подписка</span></div>
+      <div class="sec-body">
+        <div class="r3">
+          <div class="field"><label>Дата подключения</label><input type="date" id="f-start" onchange="recalc()"></div>
+          <div class="field"><label>Срок</label>
+            <select id="f-dur" onchange="recalc()">
+              <option value="30">30 дней</option>
+              <option value="60">60 дней</option>
+              <option value="90">90 дней</option>
+              <option value="365">1 год</option>
+            </select>
+          </div>
+          <div class="field"><label>Стоимость ₽/мес</label><input type="number" id="f-price" placeholder="9900" min="0"></div>
+        </div>
+        <div class="field"><label>Дата окончания <span class="lhint">— рассчитывается автоматически</span></label><input type="date" id="f-end"></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><span class="sec-title">Уведомления и таблица лидов</span></div>
+      <div class="sec-body">
+        <div class="r2">
+          <div class="field"><label>Email администратора</label><input type="email" id="f-email" placeholder="admin@yandex.ru"></div>
+          <div class="field"><label>Google Sheet ID</label><input type="text" id="f-sheet" placeholder="1BxiMVs0XRA5..."></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><span class="sec-title">Промпт бота</span></div>
+      <div class="sec-body">
+        <div class="field">
+          <textarea id="f-prompt" placeholder="Ты — консультант... Используй {{services}}."></textarea>
+          <div class="vtags">
+            <span class="vtag" onclick="ins('f-prompt','{{services}}')">{{services}}</span>
+            <span class="vtag" onclick="ins('f-prompt','{{date}}')">{{date}}</span>
+            <span class="vtag" onclick="ins('f-prompt','{{time}}')">{{time}}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><span class="sec-title">Услуги и цены</span></div>
+      <div class="sec-body">
+        <div class="svc-hdr"><span>Услуга</span><span>Цена</span><span></span></div>
+        <div id="add-svcs"></div>
+        <button class="btn-add" onclick="addSvc('add-svcs')">+ Добавить услугу</button>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn-primary" id="add-btn" onclick="doAdd()">Сохранить клиента</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title">Редактировать клиента</div>
+    <div class="modal-id" id="m-gid-lbl"></div>
+    <div class="modal-hint">Оставь поле пустым — значение не изменится</div>
+    <div id="modal-status" class="status"></div>
+    <div class="r2">
+      <div class="field"><label>Пароль клиента</label><input type="text" id="m-pwd" placeholder="не менять"></div>
+      <div class="field"><label>VK Access Token</label><input type="text" id="m-vkt" placeholder="не менять"></div>
+    </div>
+    <div class="field"><label>OpenAI API Key</label><input type="text" id="m-oai" placeholder="не менять"></div>
+    <div class="field"><label>Название организации</label><input type="text" id="m-orgname" placeholder="не менять"></div>
+    <div class="field"><label>Тариф</label>
+      <select id="m-plan">
+        <option value="">— не менять —</option>
+        <option value="basic">Basic — автоответы</option>
+        <option value="pro">Pro — автоответы + уведомление на почту</option>
+        <option value="business">Business — автоответы + уведомление + таблица</option>
+      </select>
+    </div>
+    <div class="r2">
+      <div class="field"><label>Email администратора</label><input type="email" id="m-email" placeholder="не менять"></div>
+      <div class="field"><label>Google Sheet ID</label><input type="text" id="m-sheet" placeholder="не менять"></div>
+    </div>
+    <div class="r3">
+      <div class="field"><label>Новая дата окончания</label><input type="date" id="m-end"></div>
+      <div class="field"><label>Или продлить на дней</label><input type="number" id="m-extend" placeholder="30" min="1"></div>
+      <div class="field"><label>Стоимость ₽/мес</label><input type="number" id="m-price" placeholder="не менять" min="0"></div>
+    </div>
+    <div class="field">
+      <label>Промпт</label>
+      <textarea id="m-prompt"></textarea>
+      <div class="vtags">
+        <span class="vtag" onclick="ins('m-prompt','{{services}}')">{{services}}</span>
+        <span class="vtag" onclick="ins('m-prompt','{{date}}')">{{date}}</span>
+        <span class="vtag" onclick="ins('m-prompt','{{time}}')">{{time}}</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>Услуги</label>
+      <div class="svc-hdr"><span>Услуга</span><span>Цена</span><span></span></div>
+      <div id="m-svcs"></div>
+      <button class="btn-add" onclick="addSvc('m-svcs')">+ Добавить</button>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="closeModal()">Отмена</button>
+      <button class="btn-primary" id="m-save-btn" onclick="doModalSave()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM -->
+<div class="conf-overlay" id="conf">
+  <div class="conf-box">
+    <div class="conf-icon">⚠️</div>
+    <div class="conf-title">Удалить клиента?</div>
+    <div class="conf-text">Group ID: <span id="conf-gid" style="font-family:var(--mono);color:var(--or)"></span><br>Это действие нельзя отменить.</div>
+    <div class="conf-actions">
+      <button class="btn-ghost" onclick="closeConf()">Отмена</button>
+      <button class="btn-danger" id="del-btn" onclick="doDelete()">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+
+// PARTICLES
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+let W,H,pts=[];
+function rsz(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}rsz();window.addEventListener('resize',rsz);
+class P{constructor(){this.rst();}rst(){this.x=Math.random()*W;this.y=Math.random()*H;this.r=Math.random()*.7+.2;this.vx=(Math.random()-.5)*.12;this.vy=(Math.random()-.5)*.12;this.a=Math.random()*.35+.1;this.hot=Math.random()>.7;}
+draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=this.hot?`rgba(245,98,10,${this.a})`:`rgba(255,255,255,${this.a*.35})`;ctx.fill();}
+update(){this.x+=this.vx;this.y+=this.vy;if(this.x<0||this.x>W||this.y<0||this.y>H)this.rst();}}
+for(let i=0;i<150;i++)pts.push(new P());
+(function ap(){ctx.clearRect(0,0,W,H);pts.forEach(p=>{p.update();p.draw();});requestAnimationFrame(ap);})();
+
+// APP
+const U_LIST='https://sport-analytics-vladislav71.amvera.io/webhook/admin-client-list';
+const U_SAVE='https://sport-analytics-vladislav71.amvera.io/webhook/admin-client-save';
+const U_DEL ='https://sport-analytics-vladislav71.amvera.io/webhook/admin-client-delete';
+let PASS='',editGid=null,delGid=null,sid=0;
+
+function recalc(){
+  const s=document.getElementById('f-start').value;
+  const d=parseInt(document.getElementById('f-dur').value)||30;
+  if(!s)return;const e=new Date(s);e.setDate(e.getDate()+d);
+  document.getElementById('f-end').value=e.toISOString().split('T')[0];
+}
+window.addEventListener('DOMContentLoaded',()=>{document.getElementById('f-start').value=new Date().toISOString().split('T')[0];recalc();});
+document.getElementById('pwd').addEventListener('keydown',e=>e.key==='Enter'&&doLogin());
+
+function doLogin(){const p=document.getElementById('pwd').value.trim();if(!p)return;PASS=p;document.getElementById('auth-screen').style.display='none';document.getElementById('editor-screen').style.display='block';loadClients();}
+function doLogout(){document.getElementById('editor-screen').style.display='none';document.getElementById('auth-screen').style.display='flex';document.getElementById('pwd').value='';PASS='';}
+function switchTab(n,btn){document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById('tab-'+n).classList.add('active');btn.classList.add('active');if(n==='clients')loadClients();}
+
+async function loadClients(){
+  const el=document.getElementById('clients-list');
+  el.innerHTML='<div class="empty">⏳ Загрузка...</div>';
+  try{
+    const r=await post(U_LIST,{adminPassword:PASS});
+    if(!r.ok){showS('clients-status','err',r.error||'Ошибка');return;}
+    const clients=r.clients||[];
+    renderStats(clients);
+    renderClients(clients);
+  }catch(e){el.innerHTML='<div class="empty">❌ Ошибка загрузки</div>';}
+}
+
+function renderStats(clients){
+  const total=clients.length;
+  const now=new Date();
+  const active=clients.filter(c=>{if(!c.subscriptionEnd)return true;return new Date(c.subscriptionEnd)>now;}).length;
+  const expiring=clients.filter(c=>{if(!c.subscriptionEnd)return false;const d=Math.ceil((new Date(c.subscriptionEnd)-now)/864e5);return d>0&&d<=5;}).length;
+  document.getElementById('stat-total').textContent=total;
+  document.getElementById('stat-active').textContent=active;
+  document.getElementById('stat-expiring').textContent=expiring;
+}
+
+function daysInfo(end){
+  if(!end)return{lbl:'Бессрочно',cls:'ok',pct:100};
+  const d=Math.ceil((new Date(end)-new Date())/864e5);
+  if(d<=0)return{lbl:'Истекла',cls:'err',pct:0};
+  if(d<=5)return{lbl:`⚠ ${d} дн.`,cls:'warn',pct:Math.min(100,d/30*100)};
+  return{lbl:`${d} дн.`,cls:'ok',pct:Math.min(100,d/30*100)};
+}
+
+let clientsCache={};
+function renderClients(clients){
+  const el=document.getElementById('clients-list');
+  if(!clients.length){el.innerHTML='<div class="empty">📭 Клиентов пока нет — добавь первого</div>';return;}
+  // cache client data for modal prefill
+  clients.forEach(c=>clientsCache[c.groupId]=c);
+  el.innerHTML=clients.map((c,idx)=>{
+    const di=daysInfo(c.subscriptionEnd);
+    const endStr=c.subscriptionEnd?new Date(c.subscriptionEnd).toLocaleDateString('ru-RU'):'—';
+    const uid='pb'+idx;
+    return`<div class="card" style="animation-delay:${idx*.04}s">
+      <div class="card-main">
+        <div class="card-info">
+          <div class="card-id" data-gid="${esc(c.groupId)}">
+            ${c.orgName ? `<span style="font-size:14px;font-weight:800;color:var(--txt)">${esc(c.orgName)}</span> <span style="font-family:var(--mono);font-size:10px;color:var(--t3)">#${esc(c.groupId)}</span>` : `group_id: ${esc(c.groupId)}`}
+            ${c.plan ? `<span style="font-family:var(--sans);font-size:10px;font-weight:700;padding:1px 7px;border-radius:2px;margin-left:6px;background:${c.plan==='pro'?'rgba(245,98,10,.15)':c.plan==='business'?'rgba(52,211,153,.1)':'rgba(255,255,255,.06)'};color:${c.plan==='pro'?'var(--or2)':c.plan==='business'?'var(--ok)':'var(--t3)'};border:1px solid ${c.plan==='pro'?'rgba(245,98,10,.3)':c.plan==='business'?'var(--ok3)':'var(--b2)'}">${c.plan.toUpperCase()}</span>` : ''}
+          </div>
+          <div class="card-badges">
+            <span class="badge ${c.hasVkToken?'ok':'err'}">VK ${c.hasVkToken?'✓':'✗'}</span>
+            <span class="badge ${c.hasOpenaiKey?'ok':'err'}">OpenAI ${c.hasOpenaiKey?'✓':'✗'}</span>
+            <span class="badge ${c.hasPassword?'ok':'err'}">Пароль ${c.hasPassword?'✓':'✗'}</span>
+            ${c.adminEmail?`<span class="badge info">📧</span>`:''}
+            ${c.sheetId?`<span class="badge info">📊</span>`:''}
+            ${c.servicesCount?`<span class="badge ok">${c.servicesCount} услуг</span>`:''}
+          </div>
+          ${c.promptPreview?`<div class="card-prompt">${esc(c.promptPreview)}…</div>`:''}
+        </div>
+        <div class="card-actions">
+          <button class="btn-ghost btn-sm" onclick="openEdit('${esc(c.groupId)}')">Изменить</button>
+          <button class="btn-danger btn-sm" onclick="openConf('${esc(c.groupId)}')">Удалить</button>
+        </div>
+      </div>
+      <div class="card-sub">
+        <div class="sub-info">
+          <span class="sub-days-label ${di.cls}">${di.lbl}</span>
+          <div class="sub-mini-bar"><div class="sub-mini-fill" id="${uid}" style="width:0%"></div></div>
+          <span class="sub-until">до ${endStr}</span>
+          ${c.subPrice?`<span class="sub-price">· ${Number(c.subPrice).toLocaleString('ru')} ₽/мес</span>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  // animate progress bars
+  clients.forEach((c,idx)=>{
+    const di=daysInfo(c.subscriptionEnd);
+    setTimeout(()=>{const f=document.getElementById('pb'+idx);if(f)f.style.width=di.pct+'%';},idx*40+100);
+  });
+}
+
+async function doAdd(){
+  const gid=g('f-gid'),pwd=g('f-pwd'),vkt=g('f-vkt'),oai=g('f-oai');
+  if(!gid||!pwd||!vkt||!oai){showS('add-status','err','Заполни обязательные поля');return;}
+  const btn=document.getElementById('add-btn');btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Сохранение...';
+  try{
+    const p={adminPassword:PASS,groupId:gid,vkToken:vkt,openaiKey:oai,clientPassword:pwd,prompt:g('f-prompt'),services:getSvcs('add-svcs'),adminEmail:g('f-email'),sheetId:g('f-sheet'),plan:g('f-plan'),orgName:g('f-orgname')};
+    const end=g('f-end'),price=g('f-price');if(end)p.subscriptionEnd=end;if(price)p.subPrice=price;
+    const r=await post(U_SAVE,p);
+    if(r.ok){showS('add-status','ok','✓ Клиент сохранён: '+gid);clearAdd();}
+    else showS('add-status','err',r.error||'Ошибка');
+  }catch(e){showS('add-status','err','Ошибка подключения');}
+  finally{btn.disabled=false;btn.textContent='Сохранить клиента';}
+}
+function clearAdd(){
+  ['f-gid','f-pwd','f-vkt','f-oai','f-prompt','f-email','f-sheet','f-price','f-orgname'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-plan').value='basic';
+  document.getElementById('f-start').value=new Date().toISOString().split('T')[0];recalc();
+  document.getElementById('add-svcs').innerHTML='';sid=0;
+}
+
+function openEdit(gid){
+  editGid=gid;
+  document.getElementById('m-gid-lbl').textContent=gid;
+  ['m-pwd','m-vkt','m-oai','m-email','m-sheet','m-end','m-extend','m-price','m-prompt','m-orgname'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-svcs').innerHTML='';
+  document.getElementById('m-plan').value='';
+  const c=clientsCache[gid];
+  if(c){
+    if(c.adminEmail)      document.getElementById('m-email').value=c.adminEmail;
+    if(c.sheetId)         document.getElementById('m-sheet').value=c.sheetId;
+    if(c.subPrice)        document.getElementById('m-price').value=c.subPrice;
+    if(c.orgName)         document.getElementById('m-orgname').value=c.orgName;
+    if(c.plan)            document.getElementById('m-plan').value=c.plan;
+    if(c.subscriptionEnd) document.getElementById('m-end').value=c.subscriptionEnd;
+  }
+  hideS('modal-status');
+  document.getElementById('edit-modal').classList.add('open');
+}
+function closeModal(){document.getElementById('edit-modal').classList.remove('open');editGid=null;}
+document.getElementById('edit-modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+
+async function doModalSave(){
+  const p={adminPassword:PASS,groupId:editGid};
+  const cp=g('m-pwd');if(cp)p.clientPassword=cp;
+  const vt=g('m-vkt');if(vt)p.vkToken=vt;
+  const ok=g('m-oai');if(ok)p.openaiKey=ok;
+  const pr=g('m-prompt');if(pr)p.prompt=pr;
+  const ae=g('m-email');if(ae)p.adminEmail=ae;
+  const si=g('m-sheet');if(si)p.sheetId=si;
+  const plEl=document.getElementById('m-plan');const pl=plEl?plEl.value:'';if(pl)p.plan=pl;
+  const on=g('m-orgname');if(on)p.orgName=on;
+  const sp=g('m-price');if(sp)p.subPrice=sp;
+  const sv=getSvcs('m-svcs');if(sv.length)p.services=sv;
+  const me=g('m-end'),ext=parseInt(g('m-extend'));
+  if(me){p.subscriptionEnd=me;}else if(ext>0){const d=new Date();d.setDate(d.getDate()+ext);p.subscriptionEnd=d.toISOString().split('T')[0];}
+  const btn=document.getElementById('m-save-btn');btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Сохранение...';
+  try{
+    const r=await post(U_SAVE,p);
+    if(r.ok){showS('modal-status','ok','✓ Сохранено');setTimeout(()=>{closeModal();loadClients();},1200);}
+    else showS('modal-status','err',r.error||'Ошибка');
+  }catch(e){showS('modal-status','err','Ошибка подключения');}
+  finally{btn.disabled=false;btn.textContent='Сохранить';}
+}
+
+function openConf(gid){delGid=gid;document.getElementById('conf-gid').textContent=gid;document.getElementById('conf').classList.add('open');}
+function closeConf(){document.getElementById('conf').classList.remove('open');delGid=null;}
+async function doDelete(){
+  const btn=document.getElementById('del-btn');btn.disabled=true;btn.textContent='Удаление...';
+  try{
+    const r=await post(U_DEL,{adminPassword:PASS,groupId:delGid});closeConf();
+    if(r.ok){showS('clients-status','ok','✓ Удалён: '+delGid);loadClients();}
+    else showS('clients-status','err',r.error||'Ошибка');
+  }catch(e){showS('clients-status','err','Ошибка подключения');closeConf();}
+  finally{btn.disabled=false;btn.textContent='Удалить';}
+}
+
+function addSvc(cid,name='',price=''){const id=++sid;const row=document.createElement('div');row.className='svc-row';row.id='s'+id;row.innerHTML=`<input type="text" placeholder="Название" value="${esc(name)}" class="svc-name"><div class="pw"><input type="number" placeholder="0" value="${esc(price)}" class="svc-price" min="0"><span class="psuf">₽</span></div><button class="btn-rm" onclick="document.getElementById('s${id}').remove()">×</button>`;document.getElementById(cid).appendChild(row);}
+function getSvcs(cid){return[...document.getElementById(cid).querySelectorAll('.svc-row')].map(r=>({name:r.querySelector('.svc-name').value.trim(),price:r.querySelector('.svc-price').value.trim()})).filter(s=>s.name);}
+function ins(fid,val){const ta=document.getElementById(fid);const s=ta.selectionStart,e=ta.selectionEnd;ta.value=ta.value.slice(0,s)+val+ta.value.slice(e);ta.selectionStart=ta.selectionEnd=s+val.length;ta.focus();}
+function g(id){return document.getElementById(id).value.trim();}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+async function post(url,data){const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const t=await res.text();try{return JSON.parse(t);}catch{throw new Error('Не JSON');}}
+function showS(id,type,msg){const el=document.getElementById(id);el.className='status '+type+' show';el.textContent=msg;if(type==='ok')setTimeout(()=>hideS(id),5000);}
+function hideS(id){document.getElementById(id).className='status';}
+</script>
+</body>
+</html>
